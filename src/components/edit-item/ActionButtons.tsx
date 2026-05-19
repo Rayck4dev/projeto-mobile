@@ -22,7 +22,7 @@ export default function ActionButtons({
 
       <TouchableOpacity
         onPress={onSave}
-        disabled={saving} 
+        disabled={saving}
         className={`flex-1 py-3 rounded-lg ml-2 ${saving ? "bg-green-300" : "bg-green-600"}`}
       >
         <Text className="text-center text-white font-semibold">

@@ -1,8 +1,8 @@
 import Button from "@/src/components/auth/Button";
-import GoogleButton from "@/src/components/auth/GoogleButton";
+
 import Input from "@/src/components/auth/Input";
 import Logo from "@/src/components/auth/Logo";
-import { signInWithGoogle } from "@/src/lib/googleAuth";
+
 import { supabase } from "@/src/lib/supabaseClient";
 import { useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
@@ -75,29 +75,6 @@ export default function Register() {
     setLoading(false);
   };
 
-  const handleGoogleLogin = async () => {
-    setError(null);
-    setLoading(true);
-
-    try {
-      const session = await signInWithGoogle();
-
-      if (session?.user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("username")
-          .eq("id", session.user.id)
-          .single();
-      }
-    } catch (err: any) {
-      if (err.message !== "Login cancelado.") {
-        setError(err.message ?? "Erro ao fazer login com Google.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <View className="flex-1 items-center justify-center bg-light-background px-6">
       <Logo />
@@ -135,7 +112,7 @@ export default function Register() {
         />
         <TouchableOpacity
           onPress={() => setShowPassword(!showPassword)}
-          style={{ position: "absolute", right: 15, top: 10 }}
+          style={{ position: "absolute", right: 10, top: 12 }}
         >
           {showPassword ? (
             <Eye size={22} color="#666" />
@@ -162,7 +139,7 @@ export default function Register() {
         />
         <TouchableOpacity
           onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-          style={{ position: "absolute", right: 15, top: 10 }}
+          style={{ position: "absolute", right: 10, top: 12 }}
         >
           {showConfirmPassword ? (
             <Eye size={22} color="#666" />
@@ -180,19 +157,8 @@ export default function Register() {
         className="mb-4"
       />
 
-      <View className="flex-row items-center my-4 w-full">
-        <View className="flex-1 h-[1px] bg-gray-300" />
-        <Text className="mx-4 text-gray-400">ou</Text>
-        <View className="flex-1 h-[1px] bg-gray-300" />
-      </View>
-
-      <GoogleButton onPress={handleGoogleLogin} />
-
-      <TouchableOpacity onPress={() => router.push("/login")} className="mt-8">
-        <Text className="text-gray-500">
-          Já tem conta?{" "}
-          <Text className="text-light-nav font-bold">Faça login</Text>
-        </Text>
+      <TouchableOpacity onPress={() => router.push("/login")}>
+        <Text className="text-light-nav mt-6">Já tem conta? Faça login</Text>
       </TouchableOpacity>
     </View>
   );

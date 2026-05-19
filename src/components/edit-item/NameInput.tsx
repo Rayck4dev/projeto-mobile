@@ -17,9 +17,9 @@ export default function NameInput({
       <TextInput
         value={value}
         onChangeText={onChange}
-        placeholder="Ex: Tomate"
+        placeholder="ex: tomate"
         placeholderTextColor="#888"
-        className="bg-gray-100 text-black font-bold px-4 py-3 rounded-lg border border-gray-200"
+        className="bg-gray-100 text-black font-bold px-4 py-3 rounded-xl border border-gray-200"
       />
     </View>
   );

@@ -9,7 +9,11 @@ interface PasswordFieldProps {
   editable?: boolean;
 }
 
-export default function PasswordField({ label, value, onChangeText }: PasswordFieldProps) {
+export default function PasswordField({
+  label,
+  value,
+  onChangeText,
+}: PasswordFieldProps) {
   const [show, setShow] = useState(false);
 
   return (

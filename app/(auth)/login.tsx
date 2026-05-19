@@ -1,14 +1,11 @@
-import React, { useState } from "react";
-import { Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
-import { Link, useRouter } from "expo-router";
-import { Eye, EyeOff } from "lucide-react-native";
-
 import Button from "@/src/components/auth/Button";
-import GoogleButton from "@/src/components/auth/GoogleButton";
 import Input from "@/src/components/auth/Input";
 import Logo from "@/src/components/auth/Logo";
-import { signInWithGoogle } from "@/src/lib/googleAuth";
 import { supabase } from "@/src/lib/supabaseClient";
+import { Link, useRouter } from "expo-router";
+import { Eye, EyeOff } from "lucide-react-native";
+import { useState } from "react";
+import { Text, TouchableOpacity, View } from "react-native";
 
 export default function Login() {
   const router = useRouter();
@@ -37,45 +34,25 @@ export default function Login() {
     if (data.user) {
       router.replace("/(tabs)/home");
     }
-
     setLoading(false);
   };
 
-  const handleGoogleLogin = async () => {
-  setError(null);
-  setLoading(true);
-
-  try {
-    const session = await signInWithGoogle();
-
-    if (session?.user) {
-      router.replace("/(tabs)/home");
-    }
-  } catch (err: any) {
-    if (err.message !== "Login cancelado.") {
-      setError(err.message ?? "Erro ao fazer login com Google.");
-    }
-  } finally {
-    setLoading(false);
-  }
-};
-
   return (
-    <View className="flex-1 items-center justify-center bg-light-background px-6">
+    <View className="flex-1 items-center justify-center bg-[#F6F1EE] px-6">
       <Logo />
 
-      <Text className="text-light-text text-lg mb-6">Bem-vindo!</Text>
+      <Text className="text-text text-lg mb-6">Bem-vindo!</Text>
 
       <Input
         placeholder="E-mail"
         value={email}
         onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
         className="mb-4"
+        keyboardType="email-address"
+        autoCapitalize="none"
       />
 
-      <View className="w-full relative">
+      <View className="w-full mb-6 relative">
         <Input
           placeholder="Senha"
           secureTextEntry={!showPassword}
@@ -84,7 +61,7 @@ export default function Login() {
         />
         <TouchableOpacity
           onPress={() => setShowPassword(!showPassword)}
-          style={{ position: "absolute", right: 15, top: 10 }}
+          style={{ position: "absolute", right: 10, top: 12 }}
         >
           {showPassword ? (
             <Eye size={22} color="#666" />
@@ -94,42 +71,19 @@ export default function Login() {
         </TouchableOpacity>
       </View>
 
-      <View className="w-full items-end mt-2 mb-6">
-        <Link href="/(auth)/forgot-password" asChild>
-          <TouchableOpacity>
-            <Text className="text-light-nav text-sm font-medium">
-              Esqueceu sua senha?
-            </Text>
-          </TouchableOpacity>
-        </Link>
-      </View>
-
-      {error && (
-        <View className="bg-red-100 p-3 rounded-lg mb-4 w-full">
-          <Text className="text-red-600 text-center text-sm">{error}</Text>
-        </View>
-      )}
+      {error && <Text className="text-red-500 mb-4 text-center">{error}</Text>}
 
       <Button
         title={loading ? "Carregando..." : "Entrar"}
         onPress={handleLogin}
-        className="mb-4"
         disabled={loading}
+        className="mb-4"
       />
 
-      <View className="flex-row items-center my-4 w-full">
-        <View className="flex-1 h-[1px] bg-gray-300" />
-        <Text className="mx-4 text-gray-400">ou</Text>
-        <View className="flex-1 h-[1px] bg-gray-300" />
-      </View>
-
-      <GoogleButton onPress={handleGoogleLogin} />
-
-      <Link href="/(auth)/register" asChild>
-        <TouchableOpacity className="mt-8">
-          <Text className="text-gray-500">
-            Ainda não tem conta?{" "}
-            <Text className="text-light-nav font-bold">Cadastre-se</Text>
+      <Link href="/register" asChild>
+        <TouchableOpacity>
+          <Text className="text-nav mt-6">
+            Ainda não tem conta? Cadastre-se
           </Text>
         </TouchableOpacity>
       </Link>

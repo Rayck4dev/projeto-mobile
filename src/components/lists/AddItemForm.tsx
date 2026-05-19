@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text } from "react-native";
 import NameInput from "@/src/components/edit-item/NameInput";
 import CategoryInput from "@/src/components/edit-item/CategoryInput";
 import MoneyInput from "@/src/components/edit-item/MoneyInput";
@@ -59,70 +59,56 @@ export default function AddItemForm({
   onClear,
   saving,
 }: AddItemFormProps) {
-  
-  const total = calculateTotal() || 0;
+  const total = calculateTotal();
 
   return (
-    <View style={styles.formContainer}>
+    <View>
       <NameInput value={name} onChange={setName} />
-
       <CategoryInput
         value={categoryId}
         onChange={setCategoryId}
         categories={categories}
       />
+      <SaleTypeSelector
+        nome={selectedCategory?.nome}
+        usaValorPorPeso={selectedCategory?.usa_valor_por_peso}
+        saleType={saleType}
+        setSaleType={setSaleType}
+      />
 
-      {categoryId ? (
-        <SaleTypeSelector
-          nome={selectedCategory?.nome}
-          usaValorPorPeso={selectedCategory?.usa_valor_por_peso}
-          saleType={saleType}
-          setSaleType={setSaleType}
-        />
-      ) : null}
-
-      <View style={styles.dynamicInputsContainer}>
-        {categoryId && saleType === "peso" ? (
-          <View key="group-layout-peso">
+      <View className="mt-2">
+        {saleType === "peso" ? (
+          <>
             <MoneyInput
               label="Valor por Kg"
               value={pricePerKg}
               onChange={setPricePerKg}
-              placeholder="Ex: R$ 6,95"
             />
             <NumberInput
               label="Peso total (kg ou g)"
               value={weight}
               onChange={setWeight}
-              placeholder="Ex: 0,690"
             />
-          </View>
-        ) : categoryId && saleType === "unidade" ? (
-          <View key="group-layout-unidade">
+          </>
+        ) : (
+          <>
             <MoneyInput
               label="Valor por Unidade"
               value={priceUnit}
               onChange={setPriceUnit}
-              placeholder="Ex: R$ 5,00"
             />
             <NumberInput
               label="Quantidade"
               value={quantity}
               onChange={setQuantity}
-              allowDecimal={false}
-              placeholder="Ex: 3"
             />
-          </View>
-        ) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>Selecione uma categoria acima</Text>
-          </View>
+          </>
         )}
       </View>
 
-      <Text style={styles.totalLabel}>Valor do item:</Text>
-      <View style={styles.totalCard}>
-        <Text style={styles.totalAmount}>
+      <Text className="font-bold mt-4 text-gray-700">Valor do item</Text>
+      <View className="bg-gray-100 px-4 py-4 rounded-2xl mb-6 mt-2 border border-gray-100">
+        <Text className="text-orange-500 font-bold text-xl text-center">
           {new Intl.NumberFormat("pt-BR", {
             style: "currency",
             currency: "BRL",
@@ -134,48 +120,3 @@ export default function AddItemForm({
     </View>
   );
 }
-const styles = StyleSheet.create({
-  formContainer: {
-    paddingHorizontal: 4,
-  },
-  dynamicInputsContainer: {
-    marginTop: 8,
-    minHeight: 120,
-  },
-  emptyState: {
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F9FAFB",
-    borderRadius: 16,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-  },
-  emptyText: {
-    color: "#9CA3AF",
-    fontSize: 14,
-  },
-  totalLabel: {
-    fontWeight: "bold",
-    marginTop: 24,
-    color: "#374151",
-    marginLeft: 4,
-  },
-  totalCard: {
-    backgroundColor: "#FFF7ED",
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    marginBottom: 24,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: "#FFEDD5",
-    alignItems: "center",
-  },
-  totalAmount: {
-    color: "#EA580C",
-    fontWeight: "900",
-    fontSize: 28,
-  },
-});

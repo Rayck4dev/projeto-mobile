@@ -1,69 +1,73 @@
-import { useEffect, useState } from "react";
-import { Slot, useSegments, Redirect } from "expo-router";
-import { supabase } from "@/src/lib/supabaseClient";
-import type { Session } from "@supabase/supabase-js";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { View, ActivityIndicator, Text } from "react-native";
-import "@/src/styles/global.css";
+import { View, ActivityIndicator, Platform } from "react-native";
+import { Stack } from "expo-router";
+import * as NavigationBar from "expo-navigation-bar";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
 
-export default function RootLayout() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [introSeen, setIntroSeen] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(true);
-  const segments = useSegments();
+import "@/src/styles/global.css";
+import {
+  useFonts,
+  Montserrat_400Regular,
+  Montserrat_500Medium,
+  Montserrat_600SemiBold,
+  Montserrat_700Bold,
+  Montserrat_800ExtraBold,
+  Montserrat_900Black,
+} from "@expo-google-fonts/montserrat";
+
+import { AuthProvider, useAuth } from "@/src/context/AuthContext";
+import { useProtectedRoute } from "@/src/hooks/useProtectedRoute";
+
+SplashScreen.preventAutoHideAsync();
+
+function LayoutContent() {
+  const { session, introSeen, loadingAuth } = useAuth();
+
+  const [fontsLoaded, fontError] = useFonts({
+    Montserrat_400Regular,
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+    Montserrat_700Bold,
+    Montserrat_800ExtraBold,
+    Montserrat_900Black,
+  });
+
+  useProtectedRoute(session, introSeen, loadingAuth, fontsLoaded);
 
   useEffect(() => {
-    const loadData = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      setSession(session);
+    if ((fontsLoaded || fontError) && !loadingAuth) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError, loadingAuth]);
 
-      const value = await AsyncStorage.getItem("introSeen");
-      setIntroSeen(value === "true");
-
-      setLoading(false);
-    };
-
-    loadData();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  if (loading) {
+  if (loadingAuth || !fontsLoaded) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#f9bf10" />
-        <Text>Carregando...</Text>
+      <View className="flex-1 justify-center items-center bg-[#F6F1EE]">
+        <ActivityIndicator size="large" color="#FB923C" />
       </View>
     );
   }
 
-  const inAuthGroup = segments?.[0] === "(auth)";
-  const inIntroGroup = segments?.[0] === "(intro)";
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="(intro)" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
 
-  if (!introSeen) {
-    if (!inIntroGroup) {
-      return <Redirect href="/(intro)/onboarding" />;
+export default function RootLayout() {
+  useEffect(() => {
+    if (Platform.OS === "android") {
+      NavigationBar.setBackgroundColorAsync("#F6F1EE");
+      NavigationBar.setButtonStyleAsync("dark");
     }
-    return <Slot />;
-  }
+  }, []);
 
-  if (!session) {
-    if (!inAuthGroup) {
-      return <Redirect href="/(auth)/login" />;
-    }
-  } else {
-    if (inAuthGroup || inIntroGroup) {
-      return <Redirect href="/(tabs)/home" />;
-    }
-  }
-
-  return <Slot />;
+  return (
+    <AuthProvider>
+      <LayoutContent />
+    </AuthProvider>
+  );
 }

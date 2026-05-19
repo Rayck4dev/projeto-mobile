@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -14,9 +14,50 @@ import ListNameInput from "@/src/components/lists/ListNameInput";
 import PreviewList from "@/src/components/lists/PreviewList";
 import FinalizeModal from "@/src/components/lists/FinalizeModal";
 
+import { LinearGradient } from "expo-linear-gradient";
+
 export default function AddScreen() {
   const { state, actions } = useAddScreen();
   const [finalized, setFinalized] = useState(false);
+
+  const listHeader = useMemo(() => {
+    return (
+      <View className="px-6 pb-4">
+        <Text className="text-2xl font-bold text-orange-500 text-center mt-8 mb-2">
+          ➕ Nova Lista
+        </Text>
+
+        <ListNameInput
+          value={state.creatingListName}
+          onChange={actions.setCreatingListName}
+        />
+
+        <AddItemForm
+          {...state}
+          {...actions}
+          onAdd={actions.addPreviewItem}
+          onClear={() => actions.setName("")}
+          saving={false}
+        />
+
+        <Text className="font-bold text-gray-700 mt-8 mb-4 border-t border-gray-100 pt-4">
+          Itens na lista ({state.previewItems.length})
+        </Text>
+      </View>
+    );
+  }, [
+    state.creatingListName,
+    state.name,
+    state.categoryId,
+    state.saleType,
+    state.pricePerKg,
+    state.weight,
+    state.priceUnit,
+    state.quantity,
+    state.categories,
+    state.selectedCategory,
+    state.previewItems.length,
+  ]);
 
   if (state.loading) {
     return (
@@ -53,64 +94,40 @@ export default function AddScreen() {
               state.previewItems.filter((p) => p._localId !== id),
             )
           }
-          ListHeaderComponent={
-            <View className="px-6 pb-4">
-              <Text className="text-2xl font-bold text-orange-500 text-center mt-20 mb-2">
-                ➕ Nova Lista
-              </Text>
-
-              <ListNameInput
-                value={state.creatingListName}
-                onChange={actions.setCreatingListName}
-              />
-
-              <AddItemForm
-                name={state.name}
-                setName={actions.setName}
-                categoryId={state.categoryId}
-                setCategoryId={actions.setCategoryId}
-                categories={state.categories}
-                saleType={state.saleType}
-                setSaleType={actions.setSaleType}
-                pricePerKg={state.pricePerKg}
-                setPricePerKg={actions.setPricePerKg}
-                weight={state.weight}
-                setWeight={actions.setWeight}
-                priceUnit={state.priceUnit}
-                setPriceUnit={actions.setPriceUnit}
-                quantity={state.quantity}
-                setQuantity={actions.setQuantity}
-                selectedCategory={state.selectedCategory}
-                calculateTotal={actions.calculateTotal}
-                onAdd={actions.addPreviewItem}
-                onClear={() => actions.setName("")}
-                saving={false}
-              />
-
-              <Text className="font-bold text-gray-700 mt-8 mb-4 border-t border-gray-100 pt-4">
-                Itens na lista ({state.previewItems.length})
-              </Text>
-            </View>
-          }
+          ListHeaderComponent={listHeader}
           contentContainerStyle={{ paddingBottom: 180 }}
         />
 
-        <View className="absolute bottom-0 left-0 right-0 p-6 bg-white border-t border-gray-100 shadow-lg">
-          <TouchableOpacity
-            disabled={
-              !state.creatingListName.trim() || state.previewItems.length === 0
-            }
-            onPress={() => setFinalized(true)}
-            className={`py-4 rounded-2xl items-center ${
-              !state.creatingListName.trim() || state.previewItems.length === 0
-                ? "bg-gray-300"
-                : "bg-orange-500"
-            }`}
-          >
-            <Text className="text-white font-bold text-lg">
-              Finalizar Lista
-            </Text>
-          </TouchableOpacity>
+        <View className="absolute bottom-0 left-0 right-0" pointerEvents="box-none">
+          <LinearGradient
+            colors={[
+              "rgba(255, 255, 255, 0)",
+              "rgba(255, 255, 255, 0.8)",
+              "#FFFFFF",
+            ]}
+            className="h-16 w-full"
+          />
+
+          <View className="bg-white pb-28 px-6 pt-2 shadow-[0_-15px_30px_rgba(0,0,0,0.03)]">
+            <TouchableOpacity
+              disabled={
+                !state.creatingListName.trim() ||
+                state.previewItems.length === 0
+              }
+              onPress={() => setFinalized(true)}
+              activeOpacity={0.8}
+              className={`py-4 rounded-2xl items-center shadow-sm active:scale-[0.99] ${
+                !state.creatingListName.trim() ||
+                state.previewItems.length === 0
+                  ? "bg-gray-300"
+                  : "bg-orange-500"
+              }`}
+            >
+              <Text className="text-white font-bold text-lg">
+                Finalizar Lista
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </KeyboardAvoidingView>
 
@@ -129,12 +146,6 @@ export default function AddScreen() {
           const item = state.previewItems.find((p) => p._localId === id);
           if (item) {
             actions.setName(item.title);
-            actions.setPricePerKg(item.pricePerKg || "");
-            actions.setWeight(item.weight || "");
-            actions.setPriceUnit(item.priceUnit || "");
-            actions.setQuantity(item.quantity || "");
-            actions.setSaleType(item.saleType);
-            actions.setCategoryId(item.category_id);
             actions.setPreviewItems(
               state.previewItems.filter((p) => p._localId !== id),
             );

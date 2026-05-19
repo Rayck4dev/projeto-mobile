@@ -20,7 +20,6 @@ export default function CategoryInput({
   onChange,
   categories,
 }: CategoryInputProps) {
-
   return (
     <View className="mb-4">
       <Text className="text-gray-700 mb-2 font-bold">Categoria</Text>
