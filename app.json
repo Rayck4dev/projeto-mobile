@@ -32,7 +32,13 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Precisamos da sua localização para encontrar os mercados mais próximos de você."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

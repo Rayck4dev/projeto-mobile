@@ -1,18 +1,20 @@
-import React, { useEffect, useState } from "react";
-import { ScrollView, View, Alert, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { useRouter, useNavigation } from "expo-router";
 import { supabase } from "@/src/lib/supabaseClient";
-import * as Location from "expo-location";
+import { useFocusEffect, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { MapPin } from "lucide-react-native";
-import { useCallback } from "react";
-import { useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import HomeHeader from "@/src/components/home/HomeHeader";
 import HomeCard from "@/src/components/home/HomeCard";
+import HomeHeader from "@/src/components/home/HomeHeader";
 import { LocationMapCard } from "@/src/components/home/LocationCard";
 import { GamificationCard } from "@/src/components/profile/GamificationCard";
+import { useUserLocation } from "@/src/hooks/useUserLocation";
+import {
+  findNearbyMarkets,
+  NearbyMarket,
+} from "@/src/services/nearbyMarketsService";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -20,12 +22,10 @@ export default function HomeScreen() {
   const [profile, setProfile] = useState<any>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>("");
 
-  const [address, setAddress] = useState("");
-  const [coords, setCoords] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-  const [loadingLoc, setLoadingLoc] = useState(false);
+  const { location, address, loading, getAbsoluteLocation } = useUserLocation();
+
+  const [nearestMarket, setNearestMarket] = useState<NearbyMarket | null>(null);
+  const [loadingMarkets, setLoadingMarkets] = useState(false);
 
   const fetchUserData = async () => {
     const {
@@ -63,57 +63,39 @@ export default function HomeScreen() {
     }, []),
   );
 
-  const handleGetLocation = async () => {
-    setLoadingLoc(true);
-    try {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert(
-          "Permissão necessária",
-          "Para mostrar o mapa e os mercados, precisamos da sua localização.",
-        );
-        return;
-      }
+  useEffect(() => {
+    if (!location) return;
 
-      let location = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
+    setLoadingMarkets(true);
+    setNearestMarket(null);
+
+    findNearbyMarkets(location.latitude, location.longitude)
+      .then((markets) => {
+        if (markets.length > 0) {
+          setNearestMarket(markets[0]);
+        }
+      })
+      .catch((err) => {
+        console.warn("Erro ao buscar mercados proximos:", err);
+      })
+      .finally(() => {
+        setLoadingMarkets(false);
       });
-
-      const newCoords = {
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-      };
-      setCoords(newCoords);
-
-      let reverseGeocode = await Location.reverseGeocodeAsync(newCoords);
-
-      if (reverseGeocode.length > 0) {
-        const { city, street, streetNumber } = reverseGeocode[0];
-        setAddress(
-          `${street}${streetNumber ? ", " + streetNumber : ""} - ${city}`,
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      Alert.alert(
-        "Erro de Conexão",
-        "Não foi possível acessar o GPS do dispositivo.",
-      );
-    } finally {
-      setLoadingLoc(false);
-    }
-  };
+  }, [location]);
 
   return (
     <View className="flex-1 bg-[#F6F1EE]">
-      <StatusBar style="dark" />
 
       <SafeAreaView className="bg-[#F7BE2C]" edges={["top"]} />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 }}
+      >
         <HomeHeader
           title={`Olá, ${profile?.name?.split(" ")[3] || profile?.username || "..."}`}
-          subtitle="Economize em suas próximas compras"
+          subtitle="Economize em suas proximas compras"
           avatarUrl={avatarUrl}
         />
 
@@ -133,19 +115,21 @@ export default function HomeScreen() {
             <View className="flex-row items-center space-x-2 ">
               <MapPin color="#fb923c" size={20} />
               <Text className="font-bold text-xl text-gray-800 ml-2 mt-1">
-                Explore a região
+                Explore a regiao
               </Text>
             </View>
             <Text className="font-sans text-sm text-gray-500 italic mt-2">
-              Encontre os supermercados perto de você
+              Encontre os supermercados perto de voce
             </Text>
           </View>
 
           <LocationMapCard
             address={address}
-            location={coords}
-            loading={loadingLoc}
-            onGetLocation={handleGetLocation}
+            location={location}
+            loading={loading}
+            onGetLocation={getAbsoluteLocation}
+            nearestMarket={nearestMarket}
+            loadingMarkets={loadingMarkets}
           />
         </View>
       </ScrollView>
