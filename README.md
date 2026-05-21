@@ -4,10 +4,10 @@ O **ShopSmart** é um aplicativo mobile desenvolvido em **React Native + Expo**,
 
 ---
 
-> [!IMPORTANT]
-> **🚧 Projeto em Desenvolvimento (Fase 1/2)**
-
-> Este é um projeto acadêmico para o 1º semestre. Novas funcionalidades e melhorias de UX serão implementadas no 2º bimestre. Fique de olho nas atualizações! 🚀
+> [!NOTE]
+> **✅ Projeto Atualizado (Fase 2/2)**
+> 
+> As atualizações do 2º bimestre foram implementadas com sucesso! A arquitetura foi modularizada, a sincronia com o banco de dados foi blindada através de Services isolados e o controle de checklist dinâmico foi movido de forma nativa para o Supabase. 🚀
 
 ---
 
@@ -22,12 +22,14 @@ O **ShopSmart** é um aplicativo mobile desenvolvido em **React Native + Expo**,
 
 ## 🚀 Funcionalidades:
 
-- 🔑 **Autenticação Segura**: Sistema de login e cadastro integrado ao **Supabase Auth**.
-- 👤 **Perfil do usuário**: edição de dados e logout.
-- 📋 **Gestão de Listas**: Criar, visualizar e excluir listas de compras com nomes personalizados.
-- 📦 **Controle de Itens**: Adicionar produtos às listas, definir quantidades (unidades ou peso) e marcar itens como concluídos.
-- 📊 **Progresso Visual**: Barra de progresso dinâmica nos cards da tela principal e animações de checklist.
-- 💰 **Cálculo de Gastos**: Exibição automática do valor total da lista no rodapé da tela de detalhes.
+- 🔑 **Autenticação e Escopo Seguros**: Sistema de login e cadastro integrado ao **Supabase Auth** com políticas de RLS (*Row Level Security*) robustas, garantindo o isolamento completo dos dados por usuário.
+- 👤 **Gestão de Perfil**: Edição de dados cadastrais do usuário (username e nome) e encerramento de sessão de forma segura.
+- 🏛️ **Arquitetura Modular (Pattern Service)**: Separação clara de responsabilidades. Toda a persistência de dados e regras de negócio com o Supabase foram isoladas em uma camada de `Service` (`listService.ts`), reduzindo drasticamente a complexidade dos Hooks e Views.
+- 📋 **Fluxo de Criação de Listas Sequencial**: Algoritmo assíncrono blindado para gravação de listas em lote, resolvendo problemas de dessincronização e ordenação de índices retornados do banco de dados.
+- 📦 **Controle Dinâmico de Itens e Unidades**: Cadastro de produtos inteligente baseado na categoria escolhida, alternando automaticamente entre venda por **peso** (com máscara de milhar em tempo real) ou por **unidade**.
+- 📊 **Checklist Descentralizado (Tabela Pivô)**: O status de conclusão (`done`) agora roda na tabela intermediária (`list_products`), permitindo uma gestão de carrinho muito mais fluida e independente.
+- 🔄 **Sincronização Automática por Foco**: Uso do hook `useFocusEffect` na listagem principal para recarregar os contadores de progresso automaticamente sempre que o usuário volta para a tela, corrigindo travamentos no gesto de arrastar para atualizar (*RefreshControl*).
+- 💰 **Cálculo Automatizado de Totais**: Tratamento e conversão de strings monetárias para o formato nativo brasileiro (`pt-BR`), com validações de *fallback* para impedir que valores nulos corrompam as restrições de tabelas do banco.
 
 ---
 
@@ -38,7 +40,8 @@ O projeto contempla as seguintes telas:
 - **Cadastro**;
 - **Home**;
 - **Perfil**;
-- **Nova Lista + Edição de produto incluso**;
+- **Edição de Perfil**;
+- **Nova Lista**;
 - **Minhas Listas**;
 
 ---
@@ -63,15 +66,21 @@ O projeto contempla as seguintes telas:
 ├── 📁 assets/           # Imagens, fontes e arquivos estáticos
 ├── 📁 src/              # Núcleo do desenvolvimento (Source)
 │   ├── 📁 components/   # Componentes reutilizáveis do app
+│   ├── 📁 context/      # Contexto global do app
 │   ├── 📁 hooks/        # Lógica de estados e efeitos customizados
-│   ├── 📁 lib/          # Configurações de bibliotecas (ex: Supabase Client)
+│   ├── 📁 lib/          # Configurações de bibliotecas
+│   ├── 📁 services/     # Camada de persistência de dados
 │   ├── 📁 styles/       # Arquivos de estilização (Global/Tailwind)
 │   ├── 📁 types/        # Tipagens globais do projeto
 │   └── 📁 utils/        # Funções auxiliares e utilitárias
 ├── .gitignore           # Lista de arquivos ignorados pelo controle de versão
+├── .npmrc               # Arquivo de configuração do npm
 ├── app.json             # Manifesto de configuração do Expo
 ├── babel.config.js      # Configuração do compilador Babel
+├── eslint.config.js     # Configuração do ESLint
 ├── index.ts             # Ponto de entrada do aplicativo
+├── metro.config.js      # Configuração do Metro Bundler
+├── nativewind-env.d.ts  # Configuração do NativeWind
 ├── package.json         # Gerenciamento de dependências e scripts
 ├── tailwind.config.ts   # Configuração do Tailwind CSS/NativeWind
 └── tsconfig.json        # Configurações do compilador TypeScript
@@ -85,6 +94,7 @@ O projeto contempla as seguintes telas:
 
 - Node.js (versão LTS recomendada)
 - Yarn ou npm
+- Expo Go instalado no dispositivo móvel ou emulador configurado
 - Expo CLI (opcional, pode usar `npx expo`)
 - Conta no [Supabase](https://supabase.com/)
 
@@ -124,6 +134,8 @@ yarn install
 
 ```bash
 npx expo start
+# ou se rodar pelo app Expo Go
+npx expo start --tunnel
 ```
 
 ## 🗄️ Estrutura do Banco (SQLs)
@@ -132,12 +144,19 @@ npx expo start
 
 ```sql
 create table profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  username text unique not null,
-  name text,
-  email text unique not null,
-  created_at timestamp default now(),
-  updated_at timestamp default now()
+  id uuid not null,
+  username character varying(50) not null,
+  name character varying(100) not null,
+  email character varying(150) not null,
+  created_at timestamp without time zone null default now(),
+  updated_at timestamp without time zone null default now(),
+  avatar_url text null,
+  xp integer null default 0,
+  level integer null default 1,
+  constraint profiles_pkey primary key (id),
+  constraint profiles_email_key unique (email),
+  constraint profiles_username_key unique (username),
+  constraint profiles_id_fkey foreign KEY (id) references auth.users (id)
 );
 ```
 
@@ -145,12 +164,17 @@ create table profiles (
 
 ```sql
 create table products (
-  id uuid primary key default gen_random_uuid(),
+  id uuid not null default gen_random_uuid (),
   title text not null,
-  description text,
-  price numeric(10,2),
-  owner_id uuid references profiles(id) on delete cascade,
-  created_at timestamp default now()
+  price numeric(10, 2) null,
+  quantity numeric(10, 2) null,
+  category_id uuid null,
+  owner_id uuid null,
+  created_at timestamp without time zone null default now(),
+  done boolean null default false,
+  constraint products_pkey primary key (id),
+  constraint products_category_id_fkey foreign KEY (category_id) references categories (id) on delete set null,
+  constraint products_owner_id_fkey foreign KEY (owner_id) references profiles (id) on delete CASCADE
 );
 ```
 
@@ -158,10 +182,12 @@ create table products (
 
 ```sql
 create table lists (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references profiles(id) on delete cascade,
+  id uuid not null default gen_random_uuid (),
+  user_id uuid null,
   name text not null,
-  created_at timestamp default now()
+  created_at timestamp without time zone null default now(),
+  constraint lists_pkey primary key (id),
+  constraint lists_user_id_fkey foreign KEY (user_id) references profiles (id) on delete CASCADE
 );
 ```
 
@@ -169,10 +195,12 @@ create table lists (
 
 ```sql
 create table list_products (
-  list_id uuid references lists(id) on delete cascade,
-  product_id uuid references products(id) on delete cascade,
-  quantity float8 DEFAULT 1.0,
-  primary key (list_id, product_id)
+  list_id uuid not null,
+  product_id uuid not null,
+  quantity double precision null default 1,
+  constraint list_products_pkey primary key (list_id, product_id),
+  constraint list_products_list_id_fkey foreign KEY (list_id) references lists (id) on delete CASCADE,
+  constraint list_products_product_id_fkey foreign KEY (product_id) references products (id) on delete CASCADE
 );
 ```
 
@@ -180,10 +208,11 @@ create table list_products (
 
 ```sql
 create table categories (
-  id uuid primary key default gen_random_uuid(),
+  id uuid not null default gen_random_uuid (),
   nome text not null,
-  usa_valor_por_peso boolean not null default false,
-  emoji text
+  usa_valor_por_peso boolean null default false,
+  emoji text null,
+  constraint categories_pkey primary key (id)
 );
 ```
 
@@ -279,13 +308,20 @@ USING (
 );
 ```
 
+
 ### Categories
 
 ```sql
 CREATE POLICY "all users can view categories"
 ON categories FOR SELECT
 USING (true);
+```
 
+## 📝 Dados de Inicialização (Seeds)
+
+### Categories
+
+```sql
 insert into categories (nome, usa_valor_por_peso, emoji) values
 ('legumes', true, '🍅'),
 ('frutas', true, '🥭'),
