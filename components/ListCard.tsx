@@ -1,115 +1,114 @@
-import { View, Text, StyleSheet, Pressable } from "react-native"
+import React, { useEffect, useRef } from "react";
+import { View, Text, Pressable, Animated } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 type Props = {
-  nome: string
-  itens: number
-  total: number
-}
+  nome: string;
+  itens: number;
+  total: number;
+  onPress?: () => void;
+  index?: number;
+};
 
-export default function ListCard({ nome, itens, total }: Props) {
-  const progress = total > 0 ? itens / total : 0
+export default function ListCard({
+  nome,
+  itens,
+  total,
+  onPress,
+  index = 0,
+}: Props) {
+  const progress = total > 0 ? itens / total : 0;
+  const isCompleted = total > 0 && itens === total;
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(20)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        delay: index * 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 500,
+        delay: index * 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.cardPressed,
-      ]}
+    <Animated.View
+      style={{
+        opacity: fadeAnim,
+        transform: [{ translateY: translateY }],
+      }}
     >
-      {/* HEADER */}
-      <View style={styles.header}>
-        <View style={styles.icon} />
-        <Text style={styles.title} numberOfLines={1}>
-          {nome}
-        </Text>
-      </View>
+      <Pressable
+        onPress={onPress}
+        className={`
+          bg-white rounded-[24px] mb-4 border-[1.8px] overflow-hidden shadow-sm
+          ${isCompleted ? "border-[#E8F5E9] bg-[#F9FFFA]" : "border-transparent"}
+        `}
+        style={({ pressed }) => [
+          { transform: [{ scale: pressed ? 0.98 : 1 }] },
+          { elevation: 3 },
+        ]}
+      >
+        <View className="p-5">
+          <View className="flex-row items-center mb-[18px]">
+            <View
+              className={`w-11 h-11 rounded-[14px] items-center justify-center mr-[14px]
+                ${isCompleted ? "bg-green-500" : "bg-orange-500"}
+              `}
+            >
+              <Ionicons
+                name={isCompleted ? "checkmark-circle" : "cart-outline"}
+                size={20}
+                color="white"
+              />
+            </View>
 
-      {/* PROGRESSO */}
-      <View style={styles.progressContainer}>
-        <View style={[styles.progressBar, { width: `${progress * 100}%` }]} />
-      </View>
+            <View className="flex-1">
+              <Text
+                className="text-[17px] font-black text-[#1A1A1A]"
+                numberOfLines={1}
+              >
+                {nome}
+              </Text>
+              <Text className="text-xs text-[#A0A0A0] mt-0.5">
+                Toque para ver detalhes
+              </Text>
+            </View>
 
-      {/* INFO */}
-      <View style={styles.footer}>
-        <Text style={styles.info}>
-          {itens} de {total} itens
-        </Text>
+            <Ionicons name="chevron-forward" size={18} color="#D1D1D1" />
+          </View>
 
-        <Text style={styles.percent}>
-          {Math.round(progress * 100)}%
-        </Text>
-      </View>
-    </Pressable>
-  )
+          <View className="mt-1">
+            <View className="flex-row justify-between items-center mb-2">
+              <Text className="text-[13px] text-[#707070]">
+                <Text className="font-bold text-[#1A1A1A]">{itens}</Text> de{" "}
+                {total} itens
+              </Text>
+              <Text
+                className={`text-sm font-black ${isCompleted ? "text-green-500" : "text-orange-500"}`}
+              >
+                {Math.round(progress * 100)}%
+              </Text>
+            </View>
+
+            <View className="h-2 bg-[#F5F5F5] rounded-full overflow-hidden">
+              <View
+                className={`h-full rounded-full ${isCompleted ? "bg-green-500" : "bg-orange-500"}`}
+                style={{ width: `${progress * 100}%` }}
+              />
+            </View>
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#FFF",
-    borderRadius: 26,
-    padding: 18,
-    marginBottom: 18,
-
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 5,
-  },
-
-  cardPressed: {
-    transform: [{ scale: 0.97 }],
-    opacity: 0.9,
-  },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-
-  icon: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#FF7A00",
-    marginRight: 10,
-  },
-
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#1F1F1F",
-    flex: 1,
-  },
-
-  progressContainer: {
-    height: 6,
-    backgroundColor: "#F1F1F1",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-
-  progressBar: {
-    height: "100%",
-    backgroundColor: "#FF7A00",
-    borderRadius: 10,
-  },
-
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
-    alignItems: "center",
-  },
-
-  info: {
-    fontSize: 13,
-    color: "#6B6B6B",
-  },
-
-  percent: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#FF7A00",
-  },
-})
