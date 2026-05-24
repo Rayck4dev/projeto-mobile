@@ -119,7 +119,7 @@ export default function HomeScreen() {
               </Text>
             </View>
             <Text className="font-sans text-sm text-gray-500 italic mt-2">
-              Encontre os supermercados perto de voce
+              Encontre os supermercados perto de você
             </Text>
           </View>
 
