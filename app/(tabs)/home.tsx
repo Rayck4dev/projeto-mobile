@@ -6,15 +6,15 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import HomeCard from "@/components/home/HomeCard";
-import HomeHeader from "@/components/home/HomeHeader";
-import { LocationMapCard } from "@/components/home/LocationCard";
-import { GamificationCard } from "@/components/profile/GamificationCard";
-import { useUserLocation } from "@/hooks/useUserLocation";
+import HomeCard from "@/src/components/home/HomeCard";
+import HomeHeader from "@/src/components/home/HomeHeader";
+import { LocationMapCard } from "@/src/components/home/LocationCard";
+import { GamificationCard } from "@/src/components/profile/GamificationCard";
+import { useUserLocation } from "@/src/hooks/useUserLocation";
 import {
   findNearbyMarkets,
   NearbyMarket,
-} from "@/services/nearbyMarketsService";
+} from "@/src/services/nearbyMarketsService";
 
 export default function HomeScreen() {
   const router = useRouter();

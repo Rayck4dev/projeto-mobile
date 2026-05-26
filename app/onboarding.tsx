@@ -3,10 +3,10 @@ import { View, SafeAreaView } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 
-import OnboardingSlide from "@/components/onboarding/OnboardingSlide";
-import PaginationDots from "@/components/onboarding/PaginationDots";
-import PrimaryButton from "@/components/onboarding/PrimaryButton";
-import { useAuth } from "@/context/AuthContext";
+import OnboardingSlide from "@/src/components/onboarding/OnboardingSlide";
+import PaginationDots from "@/src/components/onboarding/PaginationDots";
+import PrimaryButton from "@/src/components/onboarding/PrimaryButton";
+import { useAuth } from "@/src/context/AuthContext";
 const screens = [
   {
     title: "Crie suas listas",
