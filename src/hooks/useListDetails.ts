@@ -53,8 +53,7 @@ export function useListDetails(id: string) {
   const listTotalValue = useMemo(() => {
     return products.reduce((acc, curr) => {
       const price = curr.price || 0;
-      const qty = curr.quantity || 1;
-      return acc + price * qty;
+      return acc + price;
     }, 0);
   }, [products]);
 
