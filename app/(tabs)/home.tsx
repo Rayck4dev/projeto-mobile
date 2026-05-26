@@ -1,4 +1,4 @@
-import { supabase } from "@/src/lib/supabaseClient";
+import { supabase } from "@/lib/supabaseClient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { MapPin } from "lucide-react-native";
@@ -14,7 +14,7 @@ import { useUserLocation } from "@/hooks/useUserLocation";
 import {
   findNearbyMarkets,
   NearbyMarket,
-} from "@/src/services/nearbyMarketsService";
+} from "@/services/nearbyMarketsService";
 
 export default function HomeScreen() {
   const router = useRouter();
