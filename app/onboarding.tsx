@@ -1,70 +1,71 @@
 import React, { useState } from "react";
-import { StyleSheet } from "react-native";
+import { View, SafeAreaView } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 
-import OnboardingSlide from "../components/onboarding/OnboardingSlide";
-import PaginationDots from "../components/onboarding/PaginationDots";
-import PrimaryButton from "../components/onboarding/PrimaryButton";
-
+import OnboardingSlide from "@/components/onboarding/OnboardingSlide";
+import PaginationDots from "@/components/onboarding/PaginationDots";
+import PrimaryButton from "@/components/onboarding/PrimaryButton";
+import { useAuth } from "@/context/AuthContext";
 const screens = [
   {
     title: "Crie suas listas",
     subtitle: "Organize tudo o que você precisa comprar em segundos.",
-    image: require("../assets/images/onboarding/lista.png"),
+    image: require("@/assets/onboarding/lista.png"),
     button: "Avançar",
   },
   {
     title: "Monte sua lista rapidamente",
     subtitle: "Adicione itens e planeje suas compras com facilidade.",
-    image: require("../assets/images/onboarding/ofertas.png"),
+    image: require("@/assets/onboarding/ofertas.png"),
     button: "Avançar",
   },
   {
     title: "Nunca esqueça nada",
     subtitle: "Anote tudo o que precisa comprar em um só lugar.",
-    image: require("../assets/images/onboarding/organizar.png"),
+    image: require("@/assets/onboarding/organizar.png"),
     button: "Começar",
   },
 ];
 
 export default function Onboarding() {
   const router = useRouter();
+  const { finishOnboarding } = useAuth();
   const [step, setStep] = useState(0);
 
-  function next() {
+  async function next() {
     if (step < screens.length - 1) {
       setStep(step + 1);
     } else {
-      router.replace("/(tabs)");
+      try {
+        await finishOnboarding();
+
+        router.replace("/(auth)/login");
+      } catch (error) {
+        console.error("Erro ao finalizar onboarding:", error);
+      }
     }
   }
 
   return (
-    <LinearGradient
-      colors={["#f9bf10", "#ffffff"]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-      style={styles.container}
-    >
-      <OnboardingSlide
-        title={screens[step].title}
-        subtitle={screens[step].subtitle}
-        image={screens[step].image}
-      />
+    <LinearGradient colors={["#f9bf10", "#F6F1EE"]} className="flex-1">
+      <SafeAreaView className="flex-1 items-center justify-between py-10 px-[30px]">
+        <View className="flex-1 justify-center w-full">
+          <OnboardingSlide
+            title={screens[step].title}
+            subtitle={screens[step].subtitle}
+            image={screens[step].image}
+          />
+        </View>
 
-      <PrimaryButton title={screens[step].button} onPress={next} />
+        <View className="w-full items-center">
+          <View className="w-full items-center mb-6">
+            <PrimaryButton title={screens[step].button} onPress={next} />
+          </View>
 
-      <PaginationDots total={screens.length} activeIndex={step} />
+          <PaginationDots total={screens.length} activeIndex={step} />
+        </View>
+      </SafeAreaView>
     </LinearGradient>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 30,
-  },
-});
